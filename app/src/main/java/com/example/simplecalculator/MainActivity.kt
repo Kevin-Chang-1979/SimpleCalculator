@@ -1,158 +1,173 @@
 package com.example.simplecalculator
 
-import android.graphics.Color
 import android.os.Bundle
-import android.view.Gravity
-import android.widget.Button
-import android.widget.GridLayout
-import android.widget.LinearLayout
-import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-class MainActivity : AppCompatActivity() {
-
-    private lateinit var tvDisplay: TextView
-    private var currentInput = ""
-    private var operator = ""
-    private var firstValue = 0.0
-    private var isNewOp = true
-
+class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        // 主容器
-        val mainLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#121212"))
-            setPadding(32, 64, 32, 32)
-        }
-
-        // 頂部顯示螢幕
-        tvDisplay = TextView(this).apply {
-            text = "0"
-            textSize = 56f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.END or Gravity.BOTTOM
-            setPadding(16, 64, 16, 48)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-            )
-        }
-        mainLayout.addView(tvDisplay)
-
-        // 按鍵網格 (4 欄 x 5 列)
-        val gridLayout = GridLayout(this).apply {
-            columnCount = 4
-            rowCount = 5
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-
-        val buttons = listOf(
-            "C", "⌫", "%", "÷",
-            "7", "8", "9", "×",
-            "4", "5", "6", "-",
-            "1", "2", "3", "+",
-            "0", ".", "=", ""
-        )
-
-        for (label in buttons) {
-            if (label.isEmpty()) continue
-            val btn = Button(this).apply {
-                text = label
-                textSize = 24f
-                setTextColor(Color.WHITE)
-                val bgColor = when (label) {
-                    "C", "⌫", "%" -> "#3A3A3C"
-                    "÷", "×", "-", "+", "=" -> "#FF9F0A"
-                    else -> "#1C1C1E"
-                }
-                setBackgroundColor(Color.parseColor(bgColor))
-                val params = GridLayout.LayoutParams().apply {
-                    width = 0
-                    height = 200
-                    columnSpec = GridLayout.spec(
-                        GridLayout.UNDEFINED,
-                        if (label == "0") 2 else 1,
-                        if (label == "0") 2f else 1f
-                    )
-                    setMargins(8, 8, 8, 8)
-                }
-                layoutParams = params
-                setOnClickListener { onButtonClick(label) }
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                CalculatorScreen()
             }
-            gridLayout.addView(btn)
         }
+    }
+}
 
-        mainLayout.addView(gridLayout)
-        setContentView(mainLayout)
+@Composable
+fun CalculatorScreen() {
+    var display by remember { mutableStateOf("0") }
+    var currentInput by remember { mutableStateOf("") }
+    var operator by remember { mutableStateOf("") }
+    var firstValue by remember { mutableDoubleStateOf(0.0) }
+    var isNewOp by remember { mutableStateOf(true) }
+
+    fun formatResult(value: Double): String {
+        return if (value % 1.0 == 0.0) value.toLong().toString()
+        else String.format("%.6f", value).trimEnd('0').trimEnd('.')
     }
 
-    private fun onButtonClick(label: String) {
+    fun onButtonClick(label: String) {
         when (label) {
             "C" -> {
-                currentInput = ""
-                operator = ""
-                firstValue = 0.0
-                tvDisplay.text = "0"
-                isNewOp = true
+                currentInput = ""; operator = ""; firstValue = 0.0
+                display = "0"; isNewOp = true
             }
             "⌫" -> {
                 if (currentInput.isNotEmpty()) {
                     currentInput = currentInput.dropLast(1)
-                    tvDisplay.text = if (currentInput.isEmpty()) "0" else currentInput
+                    display = if (currentInput.isEmpty()) "0" else currentInput
                 }
             }
             "+", "-", "×", "÷" -> {
-                firstValue = tvDisplay.text.toString().toDoubleOrNull() ?: 0.0
-                operator = label
-                isNewOp = true
+                firstValue = display.toDoubleOrNull() ?: 0.0
+                operator = label; isNewOp = true
             }
             "%" -> {
-                val value = tvDisplay.text.toString().toDoubleOrNull() ?: 0.0
-                val result = value / 100.0
-                tvDisplay.text = formatResult(result)
-                currentInput = tvDisplay.text.toString()
-                isNewOp = true
+                val res = (display.toDoubleOrNull() ?: 0.0) / 100.0
+                display = formatResult(res); currentInput = display; isNewOp = true
             }
             "=" -> {
-                val secondValue = tvDisplay.text.toString().toDoubleOrNull() ?: 0.0
-                val result = when (operator) {
+                val secondValue = display.toDoubleOrNull() ?: 0.0
+                val res = when (operator) {
                     "+" -> firstValue + secondValue
                     "-" -> firstValue - secondValue
                     "×" -> firstValue * secondValue
                     "÷" -> if (secondValue != 0.0) firstValue / secondValue else Double.NaN
                     else -> secondValue
                 }
-                tvDisplay.text = if (result.isNaN()) "錯誤" else formatResult(result)
-                currentInput = tvDisplay.text.toString()
-                operator = ""
-                isNewOp = true
+                display = if (res.isNaN()) "錯誤" else formatResult(res)
+                currentInput = display; operator = ""; isNewOp = true
             }
             "." -> {
-                if (isNewOp) {
-                    currentInput = "0."
-                    isNewOp = false
-                } else if (!currentInput.contains(".")) {
-                    currentInput += "."
-                }
-                tvDisplay.text = currentInput
+                if (isNewOp) { currentInput = "0."; isNewOp = false }
+                else if (!currentInput.contains(".")) currentInput += "."
+                display = currentInput
             }
-            else -> { // 數字 0-9
-                if (isNewOp || tvDisplay.text == "0" || tvDisplay.text == "錯誤") {
-                    currentInput = label
-                    isNewOp = false
+            else -> {
+                if (isNewOp || display == "0" || display == "錯誤") {
+                    currentInput = label; isNewOp = false
                 } else {
                     currentInput += label
                 }
-                tvDisplay.text = currentInput
+                display = currentInput
             }
         }
     }
 
-    private fun formatResult(value: Double): String {
-        return if (value % 1.0 == 0.0) value.toLong().toString() else String.format("%.6f", value).trimEnd('0').trimEnd('.')
+    val buttonRows = listOf(
+        listOf("C", "⌫", "%", "÷"),
+        listOf("7", "8", "9", "×"),
+        listOf("4", "5", "6", "-"),
+        listOf("1", "2", "3", "+"),
+        listOf("0", ".", "=")
+    )
+
+    // 深色漸層背景
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364))
+                )
+            )
+            .padding(16.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Bottom
+        ) {
+            // 算式提示與結果顯示區
+            Text(
+                text = if (operator.isNotEmpty()) "${formatResult(firstValue)} $operator" else "",
+                fontSize = 24.sp,
+                color = Color(0xFFB0BEC5),
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+            )
+            Text(
+                text = display,
+                fontSize = 64.sp,
+                fontWeight = FontWeight.Light,
+                color = Color.White,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 24.dp)
+            )
+
+            // 圓角膠囊按鍵區
+            buttonRows.forEach { row ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    row.forEach { label ->
+                        val isZero = label == "0"
+                        val bgColor = when (label) {
+                            "C", "⌫", "%" -> Color(0xFF455A64).copy(alpha = 0.7f)
+                            "÷", "×", "-", "+", "=" -> Color(0xFFFF9800)
+                            else -> Color(0xFFFFFFFF).copy(alpha = 0.12f)
+                        }
+                        Button(
+                            onClick = { onButtonClick(label) },
+                            shape = RoundedCornerShape(28.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = bgColor,
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier
+                                .weight(if (isZero) 2.15f else 1f)
+                                .height(76.dp)
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
     }
 }
