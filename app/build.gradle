@@ -27,10 +27,23 @@ android {
     kotlinOptions {
         jvmTarget = '17'
     }
+    // 👇 新增 1：啟用 Jetpack Compose
+    buildFeatures {
+        compose true
+    }
+    // 👇 新增 2：指定 Compose 編譯器版本（對應 Kotlin 1.9.22）
+    composeOptions {
+        kotlinCompilerExtensionVersion '1.5.8'
+    }
 }
 
 dependencies {
     implementation 'androidx.core:core-ktx:1.12.0'
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'com.google.android.material:material:1.11.0'
+    implementation 'androidx.activity:activity-compose:1.8.2'
+
+    // 👇 新增 3：使用 Compose BOM 統一管理版本
+    implementation platform('androidx.compose:compose-bom:2024.02.00')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-graphics'
+    implementation 'androidx.compose.material3:material3'
 }
